@@ -14,6 +14,20 @@ let
     text = builtins.readFile ./scripts/code-link.sh;
   };
 
+  # Extract the resume job script from Rex script s.t. we could call it ourselves
+  rexResumeJob =
+    pkgs.runCommand "rex-resume-job.fish"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.fish
+        ];
+      }
+      ''
+        python3 ${./rex/extract-resume-job.py} ${lib.getExe config.services.rex.package} > $out
+        HOME=$TMPDIR fish --no-execute $out
+      '';
+
   hostServicePath = "PATH=${config.home.profileDirectory}/bin:/nix/var/nix/profiles/default/bin:/usr/local/bin:/usr/bin";
 
   passffJson = builtins.toJSON {
@@ -57,8 +71,15 @@ in
 
   # The login shell stays bash for ssh commands, so only interactive shells switch to fish.
   # SHLVL 1 limits the switch to the top-level shell, so a nested bash stays bash.
+  # To resume a program after a restart, Rex sources these startup files from a script in a resume-job-*
+  # directory and runs the program at the first bash prompt, which the exec prevents. Fish runs the program
+  # instead, the way Rex starts its own fish resume job.
   home.file.".bashrc.d/fish".text = ''
     if [[ $- == *i* && $SHLVL -eq 1 ]]; then
+        rex_job_dir=''${BASH_SOURCE[-1]%/*}
+        if [[ $rex_job_dir == /*/resume-job-* && -r $rex_job_dir/argv ]]; then
+            exec /usr/bin/fish --login --init-command "builtin source ${rexResumeJob} '$rex_job_dir'"
+        fi
         exec /usr/bin/fish --login
     fi
   '';
