@@ -27,13 +27,12 @@ in
   };
 
   home.packages = [
-    pkgs.argocd
     pkgs.argo-workflows
+    pkgs.argocd
     pkgs.aria2
     pkgs.asdf-vm
     pkgs.ast-grep
     pkgs.awscli2
-    # pkgs.aws-sam-cli
     pkgs.azure-cli
     pkgs.btop
     pkgs.bun
@@ -53,11 +52,14 @@ in
     pkgs.gh
     pkgs.ghidra-bin
     pkgs.git-filter-repo
+    pkgs.gnumake
     pkgs.go
     pkgs.google-clasp
     ((drv: drv.withExtraComponents [ drv.components.gke-gcloud-auth-plugin ]) pkgs.google-cloud-sdk)
-    pkgs.gnumake
     pkgs.gradle_9
+    pkgs.python3Packages.huggingface-hub
+    pkgs.imagemagick
+    pkgs.innoextract
     pkgs.k6
     pkgs.kargo
     pkgs.kubectl
@@ -65,22 +67,16 @@ in
     (pkgs.wrapHelm pkgs.kubernetes-helm {
       plugins = [ pkgs.kubernetes-helmPlugins.helm-secrets ];
     })
-    pkgs.python3Packages.huggingface-hub
-    pkgs.imagemagick
-    pkgs.mitmproxy
-    pkgs.innoextract
     pkgs.lftp
     pkgs.libcaca
     pkgs.libcaca.dev
     pkgs.lnav
     pkgs.mcat
+    pkgs.mitmproxy
     pkgs.mpv
     pkgs.nginx
     pkgs.nixfmt
     pkgs.nodejs
-    # pkgs.nodejs.pkgs.firebase-tools
-    pkgs.pnpm
-    pkgs.yarn
     pkgs.nurl
     pkgs.obsidian
     pkgs.opentofu
@@ -91,6 +87,7 @@ in
     pkgs.pandoc
     pkgs.php83
     pkgs.php83Packages.composer
+    pkgs.pnpm
     pkgs.podlet
     pkgs.podman
     pkgs.poetry
@@ -99,14 +96,10 @@ in
     pkgs.pwgen
     pkgs.python312
     pkgs.qemu
-    pkgs.uv
-    pkgs.yq-go
-    pkgs.yt-dlp
     pkgs.redis
     pkgs.ripgrep
     pkgs.rtorrent
     pkgs.ruby
-    # pkgs.rustup
     pkgs.shellcheck
     pkgs.shfmt
     pkgs.sops
@@ -118,11 +111,15 @@ in
     pkgs.typescript
     pkgs.unrar
     pkgs.usql
+    pkgs.uv
+    pkgs.python3Packages.weasyprint
     pkgs.websocat
     pkgs.wrangler
-    pkgs.python3Packages.weasyprint
     pkgs.xh
     pkgs.xray
+    pkgs.yarn
+    pkgs.yq-go
+    pkgs.yt-dlp
     pkgs.zbar
     pkgs.zstd
 
