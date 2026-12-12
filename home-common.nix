@@ -107,7 +107,6 @@ in
     pkgs.rtorrent
     pkgs.ruby
     # pkgs.rustup
-    pkgs.rye
     pkgs.shellcheck
     pkgs.shfmt
     pkgs.sops
