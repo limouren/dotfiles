@@ -67,7 +67,12 @@ in
     lact = "flatpak run io.github.ilya_zlobintsev.LACT";
   };
 
-  home.packages = [ codeLink ];
+  home.packages = [
+    codeLink
+    pkgs.docker-client
+  ];
+
+  home.sessionVariables.DOCKER_HOST = "unix://$XDG_RUNTIME_DIR/podman/podman.sock";
 
   # The login shell stays bash for ssh commands, so only interactive shells switch to fish.
   # SHLVL 1 limits the switch to the top-level shell, so a nested bash stays bash.
