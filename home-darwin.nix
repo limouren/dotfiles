@@ -51,6 +51,11 @@ in
     pinentry
   ];
 
+  # home-manager passes nix.gc.options to launchd as one argument, which nix-collect-garbage rejects
+  launchd.agents.nix-gc.config.ProgramArguments = lib.mkForce (
+    [ "${pkgs.nix}/bin/nix-collect-garbage" ] ++ lib.splitString " " config.nix.gc.options
+  );
+
   launchd.agents.home-manager-sync = {
     enable = true;
     config = {

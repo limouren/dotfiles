@@ -145,6 +145,12 @@ in
   # Let Home Manager install and manage itself.
   programs.home-manager.enable = true;
 
+  nix.gc = {
+    automatic = true;
+    dates = "daily";
+    options = "--delete-older-than 3d";
+  };
+
   programs.fish.enable = true;
   programs.fish.plugins = [
     {
