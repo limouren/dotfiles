@@ -45,6 +45,8 @@ let
 in
 
 {
+  imports = [ ./modules/pi-roam ];
+
   home.file.gpg-agent = {
     target = ".gnupg/gpg-agent.conf";
     text = ''
