@@ -2,14 +2,17 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
-manifest=$(mktemp ./hashes.json.XXXXXX)
-trap 'rm -f "$manifest"' EXIT
+latest=$(curl -fsSL https://registry.npmjs.org/@earendil-works/pi-roam/latest | jq -er '.version')
+current=$(jq -er '.packages["node_modules/@earendil-works/pi-roam"].version' package-lock.json)
+if [[ "$latest" == "$current" ]]; then
+  echo "Pi Roam $current is up to date"
+  exit 0
+fi
 
-curl -fsSL https://dl.earendil.com/pi-roam/stable/manifest.json |
-  jq -e '
-    select(.format == 2 and (.build | test("^[0-9]+$")))
-    | .pieces.node |= {"linux-x64": .["linux-x64"]}
-    | select(.pieces["pi-roam"] and .pieces.node["linux-x64"] and .pieces.piEnv["linux-x64"])
-  ' > "$manifest"
-chmod 644 "$manifest"
-mv "$manifest" hashes.json
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+jq --arg version "$latest" '.packages[""] | .dependencies["@earendil-works/pi-roam"] = $version' \
+  package-lock.json > "$work/package.json"
+cp package-lock.json "$work/"
+npm --prefix "$work" install --package-lock-only --ignore-scripts --no-audit --no-fund
+mv "$work/package-lock.json" package-lock.json

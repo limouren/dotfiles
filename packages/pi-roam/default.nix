@@ -2,52 +2,53 @@
   lib,
   stdenv,
   fetchurl,
+  importNpmLock,
+  nodejs,
   patchelf,
 }:
 
 let
-  release = lib.importJSON ./hashes.json;
-  fetchPiece =
-    { file, sha256, ... }:
-    fetchurl {
-      url = "https://dl.earendil.com/pi-roam/stable/files/${file}";
-      inherit sha256;
-    };
-  pieces = release.pieces;
+  packageLock = lib.importJSON ./package-lock.json;
+  version = packageLock.packages."node_modules/@earendil-works/pi-roam".version;
+
+  # The pinned nixpkgs has Node 26.15.0. Roam needs at least 26.15.1.
+  runtime = fetchurl {
+    url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz";
+    hash = "sha256-OC5/iklsJC/PogY9I9eQTLWwYppssFniZUjwR1EeQa4=";
+  };
 in
-stdenv.mkDerivation {
-  pname = "pi-roam";
-  version = release.build;
+importNpmLock.buildNodeModules {
+  inherit nodejs packageLock;
+  package = packageLock.packages."";
+  derivationArgs = {
+    pname = "pi-roam";
+    inherit version;
+    nativeBuildInputs = [ patchelf ];
+    # Roam copies the pi-env binaries to SSH hosts. Keep their original runtimes.
+    dontFixup = true;
 
-  nativeBuildInputs = [ patchelf ];
-  dontUnpack = true;
-  # Roam copies the pi-env binaries to SSH hosts. Keep their original runtimes.
-  dontFixup = true;
+    installPhase = ''
+      runHook preInstall
 
-  installPhase = ''
-    runHook preInstall
+      mkdir -p "$out/bin" "$out/libexec"
+      cp -r node_modules "$out/"
+      tar -xJf ${runtime} -C "$out/libexec" --strip-components=2 --wildcards '*/bin/node'
+      patchelf --set-interpreter "${stdenv.cc.bintools.dynamicLinker}" \
+        --set-rpath "${lib.makeLibraryPath [ stdenv.cc.cc.lib ]}" "$out/libexec/node"
 
-    build=$out/libexec/pi-roam
-    mkdir -p "$build"/{node,pi-env} "$out/bin"
-    tar -xzf ${fetchPiece pieces.pi-roam} -C "$build"
-    tar -xzf ${fetchPiece pieces.node.linux-x64} -C "$build/node"
-    ${lib.concatMapStringsSep "\n" (piece: ''
-      tar -xzf ${fetchPiece piece} -C "$build/pi-env"
-    '') (lib.attrValues pieces.piEnv)}
+      cli="$out/node_modules/@earendil-works/pi-roam/dist/pi-roam.js"
+      sed -i "1c #!$out/libexec/node" "$cli"
+      ln -s "$cli" "$out/bin/pi-roam"
+      "$out/bin/pi-roam" --version | grep -Fx '${version}'
 
-    patchelf --set-interpreter "${stdenv.cc.bintools.dynamicLinker}" \
-      --set-rpath '$ORIGIN/../lib:${lib.makeLibraryPath [ stdenv.cc.cc.lib ]}' \
-      "$build/node/bin/node"
-    patchShebangs "$build/bin/pi-roam"
-    ln -s "$build/bin/pi-roam" "$out/bin/pi-roam"
+      runHook postInstall
+    '';
 
-    runHook postInstall
-  '';
-
-  meta = {
-    description = "Pi Roam server";
-    homepage = "https://pi.dev/roam";
-    mainProgram = "pi-roam";
-    platforms = [ "x86_64-linux" ];
+    meta = {
+      description = "Pi Roam server";
+      homepage = "https://pi.dev/roam";
+      mainProgram = "pi-roam";
+      platforms = [ "x86_64-linux" ];
+    };
   };
 }
