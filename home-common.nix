@@ -16,7 +16,12 @@ let
 in
 
 {
-  imports = [ ./modules/pi ];
+  imports = [
+    ./modules/dlsite-proxy
+    ./modules/pi
+  ];
+
+  services.dlsiteProxy.enable = true;
 
   home.file.".lnav/formats/installed/logcat_log.json".source = ./lnav-logcat.json;
   home.file.pass-completion = {

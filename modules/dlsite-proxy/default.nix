@@ -7,7 +7,8 @@
 
 let
   cfg = config.services.dlsiteProxy;
-  logDir = "${config.home.homeDirectory}/Library/Logs";
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
+  logFile = "${config.home.homeDirectory}/Library/Logs/xray.log";
   socksPort = 10808;
 
   # Import from derivation: Nix builds dlbooster-bootstrap, then reads its output.
@@ -103,74 +104,48 @@ let
     };
   };
 
-  # ".example.com" matches example.com and all of its subdomains.
-  # The last matching forward rule wins, so these override "forward / .".
-  privoxyConfig = pkgs.writeText "privoxy.conf" ''
-    listen-address 127.0.0.1:${toString cfg.httpPort}
-
-    toggle 1
-    enable-remote-toggle 0
-    enable-edit-actions 0
-    socket-timeout 300
-
-    # Connect directly by default.
-    forward / .
-    ${lib.concatMapStringsSep "\n" (
-      domain: "forward-socks5t .${domain}/ 127.0.0.1:${toString socksPort} ."
-    ) domains}
-  '';
-
-  launchdAgent = name: programArguments: extraConfig: {
-    enable = true;
-    config = {
-      ProgramArguments = programArguments;
-      RunAtLoad = true;
-      KeepAlive = true;
-      StandardOutPath = "${logDir}/${name}.log";
-      StandardErrorPath = "${logDir}/${name}.log";
-    }
-    // extraConfig;
-  };
+  xrayArgs = [
+    "${pkgs.xray}/bin/xray"
+    "run"
+    "-c"
+    "${xrayConfig}"
+  ];
 in
 
 {
-  options.services.dlsiteProxy = {
-    enable = lib.mkEnableOption "an HTTP proxy that routes DLsite through DLBooster's Japanese servers";
+  imports = [ ../session-proxy ];
 
-    httpPort = lib.mkOption {
-      type = lib.types.port;
-      default = 8118;
-      description = "Port on 127.0.0.1 where Privoxy accepts HTTP proxy connections.";
-    };
-  };
+  options.services.dlsiteProxy.enable = lib.mkEnableOption "routing DLsite through DLBooster's Japanese servers";
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      (lib.hm.assertions.assertPlatform "services.dlsiteProxy" pkgs lib.platforms.darwin)
-    ];
+    services.sessionProxy = {
+      enable = true;
+      # ".example.com" matches example.com and all of its subdomains.
+      forwardRules = map (
+        domain: "forward-socks5t .${domain}/ 127.0.0.1:${toString socksPort} ."
+      ) domains;
+    };
 
-    launchd.agents.privoxy =
-      launchdAgent "privoxy"
-        [
-          "${pkgs.privoxy}/bin/privoxy"
-          "--no-daemon"
-          "${privoxyConfig}"
-        ]
-        {
-          ProcessType = "Background";
-          ThrottleInterval = 5;
-        };
+    systemd.user.services.xray = lib.mkIf isLinux {
+      Unit.Description = "Xray SOCKS proxy for DLsite";
+      Service = {
+        ExecStart = lib.escapeShellArgs xrayArgs;
+        Restart = "always";
+        RestartSec = 30;
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
 
-    launchd.agents.xray =
-      launchdAgent "xray"
-        [
-          "${pkgs.xray}/bin/xray"
-          "run"
-          "-c"
-          "${xrayConfig}"
-        ]
-        {
-          ThrottleInterval = 30; # Wait 30 s between restarts if Xray keeps exiting
-        };
+    launchd.agents.xray = lib.mkIf isDarwin {
+      enable = true;
+      config = {
+        ProgramArguments = xrayArgs;
+        RunAtLoad = true;
+        KeepAlive = true;
+        ThrottleInterval = 30;
+        StandardOutPath = logFile;
+        StandardErrorPath = logFile;
+      };
+    };
   };
 }
