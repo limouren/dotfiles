@@ -56,8 +56,8 @@ in
 
       declaredSettings = {
         tuiMode = "regular";
-        defaultProvider = "anthropic";
-        defaultModel = "claude-opus-5-5";
+        defaultProvider = "openai";
+        defaultModel = "gpt-6.3-astra";
         defaultThinkingLevel = "high";
         defaultTools = [ "+codemode" ];
         packages = [
@@ -68,8 +68,9 @@ in
           "git:git@github.com:chimapp/chimpact"
         ];
         enabledModels = [
-          "anthropic/claude-opus-5-5:high"
-          "openai/gpt-6.1-sol:high"
+          "openai/gpt-6.3-astra:high"
+          "anthropic/claude-opus-5-6:high"
+          "openai/gpt-6.2-sol:high"
           "antigravity-acp/gemini-4-carbon:high"
           "antigravity-acp/gemini-4-neon:high"
         ];
@@ -83,6 +84,7 @@ in
       models.providers.anthropic.modelOverrides = {
         claude-opus-5.contextWindow = 200000;
         claude-opus-5-5.contextWindow = 200000;
+        claude-opus-5-6.contextWindow = 200000;
       };
 
       models.providers.antigravity-acp.modelOverrides = {
