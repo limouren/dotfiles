@@ -39,6 +39,7 @@ get_auto_updatable_packages() {
 	cat <<EOF
 herdr-core-bin
 pi-coding-agent
+pi-roam
 EOF
 }
 
@@ -107,7 +108,9 @@ main() {
 	if [[ "$package" == "all" ]]; then
 		# Update only auto-updatable packages
 		while IFS= read -r pkg; do
-			update_package "$pkg"
+			if grep -Fxq "$pkg" <<<"$available_packages"; then
+				update_package "$pkg"
+			fi
 		done <<<"$auto_updatable_packages"
 	elif echo "$available_packages" | grep -q "^$package$"; then
 		# Update specific package
