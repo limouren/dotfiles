@@ -11,6 +11,7 @@ let
 
   agentDir = cfg.configDir;
   agentThingsDir = "${config.home.homeDirectory}/agent-things";
+  piChangesDir = "${config.home.homeDirectory}/pi-changes";
 
   # Out-of-store links keep agent-things edits live without a switch.
   linkToAgentThings = path: config.lib.file.mkOutOfStoreSymlink "${agentThingsDir}/${path}";
@@ -64,8 +65,10 @@ in
           "git:github.com/schpet/linear-cli@v2.1.1"
           "npm:@injaneity/pi-computer-use"
           "npm:pi-antigravity-acp-provider"
+          "npm:pi-native-audio"
           "git:github.com/earendil-works/pi-review"
           "git:git@github.com:chimapp/chimpact"
+          piChangesDir
         ];
         enabledModels = [
           "openai/gpt-6.3-astra:high"
@@ -94,6 +97,13 @@ in
         gemini-4-hydrogen.contextWindow = 256000;
       };
     };
+
+    xdg.configFile."rex/pi_changes".source = config.lib.file.mkOutOfStoreSymlink "${piChangesDir}/rex";
+    xdg.configFile."rex/init.lua".text = ''
+      if rex.plugin then
+        rex.plugin { name = "com.pi.changes", module = "pi_changes" }
+      end
+    '';
 
     home.sessionVariables = {
       PI_CACHE_RETENTION = "long";
