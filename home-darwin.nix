@@ -52,6 +52,19 @@ in
     [ "${pkgs.nix}/bin/nix-collect-garbage" ] ++ lib.splitString " " config.nix.gc.options
   );
 
+  launchd.agents.pi-env = {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        (lib.getExe (import ./packages { inherit pkgs; }).pi-env)
+        "agent"
+      ];
+      KeepAlive.PathState."${config.home.homeDirectory}/Library/Application Support/Pi/env/credentials.json" =
+        true;
+      ThrottleInterval = 5;
+    };
+  };
+
   launchd.agents.home-manager-sync = {
     enable = true;
     config = {

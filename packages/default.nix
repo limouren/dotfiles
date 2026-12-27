@@ -9,6 +9,9 @@
   kube-authgear-login = pkgs.callPackage ./kube-authgear-login.nix { };
   pi-coding-agent = pkgs.callPackage ./pi-coding-agent { };
 }
+// pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") {
+  pi-env = pkgs.callPackage ./pi-env.nix { };
+}
 // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
   pi-roam = pkgs.callPackage ./pi-roam { };
 }
